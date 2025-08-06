@@ -1,0 +1,8 @@
+CREATE TABLE Forms (
+    Id INT PRIMARY KEY IDENTITY(1,1),
+    Name NVARCHAR(100) NOT NULL,
+    Frequency INT NOT NULL,
+    PeriodicFrequency INT NULL,
+    CreatedAt DATETIME2 DEFAULT GETDATE(),
+    UpdatedAt DATETIME2 DEFAULT GETDATE()
+);

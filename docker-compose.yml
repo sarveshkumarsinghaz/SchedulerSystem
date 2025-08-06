@@ -1,0 +1,53 @@
+version: '3.8'
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.18.0
+    container_name: azurite
+    ports:
+      - "10000:10000"
+      - "10001:10001"
+      - "10002:10002"
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Your_password123
+    ports:
+      - "1433:1433"
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scheduler_api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5000
+      - ConnectionStrings__SchedulerDb=Server=sqlserver;Database=SchedulerDb;User=sa;Password=Your_password123;TrustServerCertificate=True;
+      - Azure__StorageQueueConnectionString=DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFeqCnf2P==;QueueEndpoint=http://azurite:10001/devstoreaccount1;
+      - Azure__QueueName=test-queue
+    ports:
+      - "5000:5000"
+      - "5001:5001"
+    depends_on:
+      - sqlserver
+  functions:
+    build:
+      context: .
+      dockerfile: Dockerfile.functions
+    container_name: scheduler_functions
+    environment:
+      - AzureWebJobsStorage=UseDevelopmentStorage=true
+      - SchedulerDbConnection=Server=sqlserver;Database=SchedulerDb;User=sa;Password=Your_password123;TrustServerCertificate=True;
+    depends_on:
+      - sqlserver
+  migrate:
+    image: mcr.microsoft.com/dotnet/sdk:9.0
+    container_name: scheduler_migrate
+    working_dir: /src
+    volumes:
+      - .:/src
+    depends_on:
+      - sqlserver
+    entrypoint: ["tail", "-f", "/dev/null"]
